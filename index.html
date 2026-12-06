@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <title>Calculadora de Pedido de Hormigón</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #111827;
+      --text-muted: #4b5563;
+      --border: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --error-bg: #fef2f2;
+      --error-border: #dc2626;
+      --error-text: #991b1b;
+      --success-bg: #ecfdf5;
+      --success-border: #059669;
+      --success-text: #065f46;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 480px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .card {
+        padding: 16px;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+
+    .unit-tag {
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 48px 12px 14px;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.2);
+    }
+
+    input[type="number"].invalid {
+      border-color: var(--error-border);
+      background-color: #fffafa;
+    }
+
+    .suffix {
+      position: absolute;
+      right: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      pointer-events: none;
+      font-size: 1rem;
+    }
+
+    .actions {
+      margin-top: 18px;
+    }
+
+    .btn {
+      width: 100%;
+      min-height: 58px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 20px;
+      transition: background-color 0.15s ease, transform 0.05s ease;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-copy {
+      background-color: var(--accent);
+      color: #ffffff;
+      margin-top: 16px;
+    }
+
+    .btn-copy:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-install {
+      background-color: #ffffff;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      min-height: 48px;
+      font-size: 1rem;
+      margin-top: 12px;
+    }
+
+    .btn-install:hover {
+      background-color: #eff6ff;
+    }
+
+    .alert {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 2px solid var(--error-border);
+      background-color: var(--error-bg);
+      color: var(--error-text);
+      font-weight: 600;
+      font-size: 0.98rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .result-hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 400px) {
+      .result-hero {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-box {
+      background: var(--surface-alt);
+      border: 2px solid #dbeafe;
+      border-radius: 12px;
+      padding: 16px 12px;
+      text-align: center;
+    }
+
+    .metric-label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      display: block;
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--primary);
+    }
+
+    .steps-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .steps-list {
+      list-style: none;
+      background: var(--surface-alt);
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.96rem;
+    }
+
+    .steps-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+
+    .steps-list li:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .step-desc {
+      color: var(--text-muted);
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .step-val {
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .order-preview {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #f1f5f9;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .copy-feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+      font-weight: 600;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Calculadora de Hormigón</h1>
+      <p class="subtitle">Cálculo rápido de volumen y camiones para obra</p>
+      <button type="button" id="btn-instalar" class="btn btn-install hidden">Instalar app en el teléfono</button>
+    </header>
+
+    <section class="card" aria-label="Datos de entrada">
+      <form id="calc-form" novalidate>
+        <div class="grid">
+          <div class="field">
+            <label for="largo">Largo <span class="unit-tag">(m)</span></label>
+            <div class="input-wrap">
+              <input id="largo" name="largo" type="number" step="any" min="0.01" inputmode="decimal" placeholder="Ej. 10" required>
+              <span class="suffix">m</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="ancho">Ancho <span class="unit-tag">(m)</span></label>
+            <div class="input-wrap">
+              <input id="ancho" name="ancho" type="number" step="any" min="0.01" inputmode="decimal" placeholder="Ej. 8" required>
+              <span class="suffix">m</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="espesor">Espesor <span class="unit-tag">(cm)</span></label>
+            <div class="input-wrap">
+              <input id="espesor" name="espesor" type="number" step="any" min="0.1" inputmode="decimal" placeholder="Ej. 20" required>
+              <span class="suffix">cm</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="margen">Margen seguridad <span class="unit-tag">(%)</span></label>
+            <div class="input-wrap">
+              <input id="margen" name="margen" type="number" step="any" min="0.1" inputmode="decimal" value="5" required>
+              <span class="suffix">%</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="error-box" class="alert hidden" role="alert" aria-live="assertive"></div>
+
+        <div class="actions">
+          <button type="submit" id="btn-calcular" class="btn btn-primary">Calcular pedido</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="result-card" class="card hidden" aria-live="polite">
+      <div class="result-hero">
+        <div class="metric-box">
+          <span class="metric-label">Pedido total</span>
+          <strong id="res-volumen" class="metric-value">0 m³</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Transporte (8 m³/camión)</span>
+          <strong id="res-camiones" class="metric-value">0 camiones</strong>
+        </div>
+      </div>
+
+      <h2 class="steps-title">Operaciones paso a paso</h2>
+      <ol id="steps-list" class="steps-list"></ol>
+
+      <p id="order-preview" class="order-preview"></p>
+
+      <button type="button" id="btn-copiar" class="btn btn-copy">Copiar pedido</button>
+      <p id="copy-feedback" class="copy-feedback hidden" role="status"></p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const CAPACIDAD_CAMION = 8;
+
+      const form = document.getElementById('calc-form');
+      const fields = [
+        { id: 'largo', label: 'Largo (m)', el: document.getElementById('largo') },
+        { id: 'ancho', label: 'Ancho (m)', el: document.getElementById('ancho') },
+        { id: 'espesor', label: 'Espesor (cm)', el: document.getElementById('espesor') },
+        { id: 'margen', label: 'Margen de seguridad (%)', el: document.getElementById('margen') }
+      ];
+
+      const errorBox = document.getElementById('error-box');
+      const resultCard = document.getElementById('result-card');
+      const resVolumen = document.getElementById('res-volumen');
+      const resCamiones = document.getElementById('res-camiones');
+      const stepsList = document.getElementById('steps-list');
+      const orderPreview = document.getElementById('order-preview');
+      const btnCopiar = document.getElementById('btn-copiar');
+      const copyFeedback = document.getElementById('copy-feedback');
+      const btnInstalar = document.getElementById('btn-instalar');
+
+      let eventoInstalacion = null;
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        eventoInstalacion = e;
+        if (btnInstalar) {
+          btnInstalar.classList.remove('hidden');
+        }
+      });
+
+      window.addEventListener('appinstalled', function () {
+        eventoInstalacion = null;
+        if (btnInstalar) {
+          btnInstalar.classList.add('hidden');
+        }
+      });
+
+      if (btnInstalar) {
+        btnInstalar.addEventListener('click', function () {
+          if (!eventoInstalacion) return;
+          eventoInstalacion.prompt();
+          eventoInstalacion.userChoice.finally(function () {
+            eventoInstalacion = null;
+            btnInstalar.classList.add('hidden');
+          });
+        });
+      }
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+
+      let textoPedidoActual = '';
+
+      function limpiarPrecision(num) {
+        return Math.round((num + Number.EPSILON) * 1e10) / 1e10;
+      }
+
+      function formatearNumero(num) {
+        return Number(num.toFixed(4)).toString().replace('.', ',');
+      }
+
+      function textoCamiones(cantidad) {
+        return cantidad === 1 ? '1 camión' : cantidad + ' camiones';
+      }
+
+      function mostrarError(mensaje) {
+        errorBox.textContent = mensaje;
+        errorBox.classList.remove('hidden');
+        resultCard.classList.add('hidden');
+        copyFeedback.classList.add('hidden');
+        textoPedidoActual = '';
+      }
+
+      function ocultarError() {
+        errorBox.textContent = '';
+        errorBox.classList.add('hidden');
+      }
+
+      function validarEntradas() {
+        const valores = {};
+        const vacios = [];
+        const noPositivos = [];
+        const invalidos = [];
+
+        fields.forEach(function (campo) {
+          campo.el.classList.remove('invalid');
+          const raw = campo.el.value.trim();
+
+          if (campo.el.validity && campo.el.validity.badInput) {
+            campo.el.classList.add('invalid');
+            invalidos.push(campo.label);
+            return;
+          }
+
+          if (raw === '') {
+            campo.el.classList.add('invalid');
+            vacios.push(campo.label);
+            return;
+          }
+
+          if (!/^[+-]?(\d+([.,]\d+)?|[.,]\d+)$/.test(raw)) {
+            campo.el.classList.add('invalid');
+            invalidos.push(campo.label);
+            return;
+          }
+
+          const numero = Number(raw.replace(',', '.'));
+          if (!Number.isFinite(numero)) {
+            campo.el.classList.add('invalid');
+            invalidos.push(campo.label);
+            return;
+          }
+
+          if (numero <= 0) {
+            campo.el.classList.add('invalid');
+            noPositivos.push(campo.label);
+            return;
+          }
+
+          valores[campo.id] = numero;
+        });
+
+        if (invalidos.length > 0) {
+          mostrarError('Aviso: introduce un número válido en ' + invalidos.join(', ') + '.');
+          return null;
+        }
+
+        if (vacios.length > 0) {
+          mostrarError('Aviso: no se admiten campos vacíos. Completa: ' + vacios.join(', ') + '.');
+          return null;
+        }
+
+        if (noPositivos.length > 0) {
+          mostrarError('Aviso: todos los valores deben ser mayores que 0 (no se admiten ceros ni negativos). Revisa: ' + noPositivos.join(', ') + '.');
+          return null;
+        }
+
+        ocultarError();
+        return valores;
+      }
+
+      function calcularHormigon(datos) {
+        const espesorMetros = limpiarPrecision(datos.espesor / 100);
+        const volumenBase = limpiarPrecision(datos.largo * datos.ancho * espesorMetros);
+        const factorMargen = limpiarPrecision(1 + datos.margen / 100);
+        const volumenConMargen = limpiarPrecision(volumenBase * factorMargen);
+        const volumenRedondeado = Math.ceil(limpiarPrecision(volumenConMargen * 2)) / 2;
+        const camionesExactos = limpiarPrecision(volumenRedondeado / CAPACIDAD_CAMION);
+        const camiones = Math.ceil(camionesExactos);
+
+        return {
+          espesorMetros: espesorMetros,
+          volumenBase: volumenBase,
+          volumenConMargen: volumenConMargen,
+          volumenRedondeado: volumenRedondeado,
+          camionesExactos: camionesExactos,
+          camiones: camiones
+        };
+      }
+
+      function renderizarResultado(datos, calc) {
+        const volRedStr = formatearNumero(calc.volumenRedondeado) + ' m³';
+        const camionesStr = textoCamiones(calc.camiones);
+
+        resVolumen.textContent = volRedStr;
+        resCamiones.textContent = camionesStr;
+
+        const pasos = [
+          {
+            desc: '1. Volumen base (' + formatearNumero(datos.largo) + ' m × ' + formatearNumero(datos.ancho) + ' m × ' + formatearNumero(datos.espesor) + '/100 m)',
+            val: formatearNumero(calc.volumenBase) + ' m³'
+          },
+          {
+            desc: '2. Con margen de seguridad (+' + formatearNumero(datos.margen) + ' %)',
+            val: formatearNumero(calc.volumenConMargen) + ' m³'
+          },
+          {
+            desc: '3. Redondeo hacia arriba a 0,5 m³',
+            val: volRedStr
+          },
+          {
+            desc: '4. Camiones (' + volRedStr + ' ÷ ' + CAPACIDAD_CAMION + ' m³ = ' + formatearNumero(calc.camionesExactos) + ')',
+            val: camionesStr
+          }
+        ];
+
+        stepsList.innerHTML = '';
+        pasos.forEach(function (paso) {
+          const li = document.createElement('li');
+          const spanDesc = document.createElement('span');
+          spanDesc.className = 'step-desc';
+          spanDesc.textContent = paso.desc;
+
+          const spanVal = document.createElement('span');
+          spanVal.className = 'step-val';
+          spanVal.textContent = paso.val;
+
+          li.appendChild(spanDesc);
+          li.appendChild(spanVal);
+          stepsList.appendChild(li);
+        });
+
+        textoPedidoActual = 'Pedido: ' + formatearNumero(calc.volumenRedondeado) + ' m³ de hormigón, ' + camionesStr;
+        orderPreview.textContent = '«' + textoPedidoActual + '»';
+
+        copyFeedback.classList.add('hidden');
+        resultCard.classList.remove('hidden');
+      }
+
+      function copiarTextoFallback(texto) {
+        const area = document.createElement('textarea');
+        area.value = texto;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        let exito = false;
+        try {
+          exito = document.execCommand('copy');
+        } catch (_) {
+          exito = false;
+        }
+        document.body.removeChild(area);
+        return exito;
+      }
+
+      form.addEventListener('submit', function (evento) {
+        evento.preventDefault();
+        const datos = validarEntradas();
+        if (!datos) return;
+        const calc = calcularHormigon(datos);
+        renderizarResultado(datos, calc);
+      });
+
+      btnCopiar.addEventListener('click', function () {
+        if (!textoPedidoActual) return;
+
+        function mostrarConfirmacion(ok) {
+          copyFeedback.textContent = ok
+            ? 'Copiado al portapapeles: ' + textoPedidoActual
+            : 'No se pudo copiar automáticamente. Texto: ' + textoPedidoActual;
+          copyFeedback.classList.remove('hidden');
+        }
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(textoPedidoActual)
+            .then(function () {
+              mostrarConfirmacion(true);
+            })
+            .catch(function () {
+              mostrarConfirmacion(copiarTextoFallback(textoPedidoActual));
+            });
+        } else {
+          mostrarConfirmacion(copiarTextoFallback(textoPedidoActual));
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
+
