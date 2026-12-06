@@ -347,7 +347,8 @@
     <header>
       <h1>Calculadora de Hormigón</h1>
       <p class="subtitle">Cálculo rápido de volumen y camiones para obra</p>
-      <button type="button" id="btn-instalar" class="btn btn-install hidden">Instalar app en el teléfono</button>
+      <button type="button" id="btn-instalar" class="btn btn-install">⬇ Instalar / Descargar app</button>
+      <div id="ayuda-instalar" class="alert hidden" style="background:#eff6ff;border-color:#1d4ed8;color:#1e3a8a;" role="status"></div>
     </header>
 
     <section class="card" aria-label="Datos de entrada">
@@ -439,30 +440,38 @@
       const btnInstalar = document.getElementById('btn-instalar');
 
       let eventoInstalacion = null;
+      const ayudaInstalar = document.getElementById('ayuda-instalar');
+      const yaInstalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (yaInstalada && btnInstalar) { btnInstalar.classList.add('hidden'); }
 
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         eventoInstalacion = e;
-        if (btnInstalar) {
-          btnInstalar.classList.remove('hidden');
-        }
       });
 
       window.addEventListener('appinstalled', function () {
         eventoInstalacion = null;
-        if (btnInstalar) {
-          btnInstalar.classList.add('hidden');
-        }
+        if (btnInstalar) { btnInstalar.classList.add('hidden'); }
+        if (ayudaInstalar) { ayudaInstalar.classList.add('hidden'); }
       });
+
+      function textoAyudaInstalar() {
+        const ua = navigator.userAgent || '';
+        if (/iPhone|iPad|iPod/i.test(ua)) {
+          return 'En iPhone (con Safari): toca el botón Compartir (cuadrado con flecha) y luego «Añadir a pantalla de inicio».';
+        }
+        return 'En Android (con Chrome): toca los 3 puntos arriba a la derecha y luego «Instalar app» o «Añadir a pantalla de inicio». Si abriste este enlace desde WhatsApp u otra app, cópialo y ábrelo directamente en Chrome.';
+      }
 
       if (btnInstalar) {
         btnInstalar.addEventListener('click', function () {
-          if (!eventoInstalacion) return;
-          eventoInstalacion.prompt();
-          eventoInstalacion.userChoice.finally(function () {
-            eventoInstalacion = null;
-            btnInstalar.classList.add('hidden');
-          });
+          if (eventoInstalacion) {
+            eventoInstalacion.prompt();
+            eventoInstalacion.userChoice.finally(function () { eventoInstalacion = null; });
+            return;
+          }
+          ayudaInstalar.textContent = textoAyudaInstalar();
+          ayudaInstalar.classList.remove('hidden');
         });
       }
 
