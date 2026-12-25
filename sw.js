@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calculadora-hormigon-v2';
+const CACHE_NAME = 'calculadora-hormigon-v3';
 const ASSETS = [
   './',
   './index.html',

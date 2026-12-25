@@ -229,6 +229,14 @@
       font-size: 0.98rem;
     }
 
+    .aviso {
+      background: #fffbeb;
+      border-color: #b45309;
+      color: #78350f;
+      margin: 0 0 16px;
+      white-space: pre-line;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -381,7 +389,7 @@
           <div class="field">
             <label for="margen">Margen seguridad <span class="unit-tag">(%)</span></label>
             <div class="input-wrap">
-              <input id="margen" name="margen" type="number" step="any" min="0.1" inputmode="decimal" value="5" required>
+              <input id="margen" name="margen" type="number" step="any" min="0" inputmode="decimal" value="5" required>
               <span class="suffix">%</span>
             </div>
           </div>
@@ -396,6 +404,7 @@
     </section>
 
     <section id="result-card" class="card hidden" aria-live="polite">
+      <div id="aviso-box" class="alert aviso hidden" role="alert"></div>
       <div class="result-hero">
         <div class="metric-box">
           <span class="metric-label">Pedido total</span>
@@ -430,6 +439,7 @@
       ];
 
       const errorBox = document.getElementById('error-box');
+      const avisoBox = document.getElementById('aviso-box');
       const resultCard = document.getElementById('result-card');
       const resVolumen = document.getElementById('res-volumen');
       const resCamiones = document.getElementById('res-camiones');
@@ -543,7 +553,8 @@
             return;
           }
 
-          if (numero <= 0) {
+          // El margen puede ser 0; las medidas no.
+          if (numero < 0 || (numero === 0 && campo.id !== 'margen')) {
             campo.el.classList.add('invalid');
             noPositivos.push(campo.label);
             return;
@@ -563,12 +574,33 @@
         }
 
         if (noPositivos.length > 0) {
-          mostrarError('Aviso: todos los valores deben ser mayores que 0 (no se admiten ceros ni negativos). Revisa: ' + noPositivos.join(', ') + '.');
+          mostrarError('Aviso: las medidas deben ser mayores que 0 y el margen no puede ser negativo. Revisa: ' + noPositivos.join(', ') + '.');
           return null;
         }
 
         ocultarError();
         return valores;
+      }
+
+      // Medidas posibles pero raras: se avisa, no se bloquea. Límites orientativos.
+      function avisosMedidas(datos) {
+        const avisos = [];
+        if (datos.espesor < 5) {
+          avisos.push('Espesor de ' + formatearNumero(datos.espesor) + ' cm: es muy poco. ¿Lo has escrito en metros? Aquí va en centímetros.');
+        }
+        if (datos.espesor > 100) {
+          avisos.push('Espesor de ' + formatearNumero(datos.espesor) + ' cm: son ' + formatearNumero(datos.espesor / 100) + ' m. ¿Sobra un cero o está en milímetros?');
+        }
+        if (datos.largo > 100) {
+          avisos.push('Largo de ' + formatearNumero(datos.largo) + ' m: es mucho. ¿Lo has escrito en centímetros? Aquí va en metros.');
+        }
+        if (datos.ancho > 100) {
+          avisos.push('Ancho de ' + formatearNumero(datos.ancho) + ' m: es mucho. ¿Lo has escrito en centímetros? Aquí va en metros.');
+        }
+        if (datos.margen > 20) {
+          avisos.push('Margen del ' + formatearNumero(datos.margen) + ' %: es más alto de lo normal.');
+        }
+        return avisos;
       }
 
       function calcularHormigon(datos) {
@@ -635,6 +667,10 @@
         textoPedidoActual = 'Pedido: ' + formatearNumero(calc.volumenRedondeado) + ' m³ de hormigón, ' + camionesStr;
         orderPreview.textContent = '«' + textoPedidoActual + '»';
 
+        const avisos = avisosMedidas(datos);
+        avisoBox.textContent = avisos.length ? 'Revisa antes de pedir:\n' + avisos.join('\n') : '';
+        avisoBox.classList.toggle('hidden', avisos.length === 0);
+
         copyFeedback.classList.add('hidden');
         resultCard.classList.remove('hidden');
       }
@@ -656,6 +692,12 @@
         document.body.removeChild(area);
         return exito;
       }
+
+      // Si cambia una medida, el pedido anterior ya no vale: se borra para que no se copie por error.
+      form.addEventListener('input', function () {
+        textoPedidoActual = '';
+        resultCard.classList.add('hidden');
+      });
 
       form.addEventListener('submit', function (evento) {
         evento.preventDefault();
